@@ -188,6 +188,12 @@ async function codigoMorto() {
         achados.push(violacao('G10', `${pacote}/package.json`, `dependência sem uso: ${nome} (em ${campo}; use dependencies)`))
       }
     }
+    // O knip só vê código. CSS, JSON e imagem contam como usados quando alguém do pacote cita o nome do arquivo.
+    const textos = listar(`${pacote}/src`).map((arquivo) => ({ arquivo, texto: fs.readFileSync(path.join(RAIZ, arquivo), 'utf8') }))
+    for (const { arquivo } of textos.filter((t) => !CODIGO.test(t.arquivo))) {
+      const citado = textos.some((t) => t.arquivo !== arquivo && t.texto.includes(path.basename(arquivo)))
+      if (!citado) achados.push(violacao('G10', arquivo, 'arquivo sem uso: ninguém cita o nome dele'))
+    }
     const saida = await rodar(
       executavel('harness', 'knip'),
       ['--config', `../harness/gates/knip.${pacote}.json`, '--reporter', 'json', '--no-progress'],
