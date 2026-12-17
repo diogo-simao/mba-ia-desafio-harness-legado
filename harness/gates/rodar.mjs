@@ -89,6 +89,7 @@ async function tipos() {
 const REGRA_DO_LINT = {
   'balcao/g5-env-na-api': 'G5',
   'balcao/g5-env-no-front': 'G5',
+  'balcao/g10-teste-sem-export': 'G10',
   'balcao/g11-endereco-fixo': 'G11',
 }
 
@@ -209,7 +210,7 @@ async function supressoes() {
 
 const VERIFICACOES = [
   { nome: 'tipos', ferramenta: 'tsc', regras: ['G1'], rodar: tipos },
-  { nome: 'lint', ferramenta: 'ESLint', regras: ['G2', 'G5', 'G11'], rodar: lint },
+  { nome: 'lint', ferramenta: 'ESLint', regras: ['G2', 'G5', 'G10', 'G11'], rodar: lint },
   { nome: 'testes', ferramenta: 'Vitest', regras: ['G3'], rodar: testes },
   { nome: 'dependencias', ferramenta: 'dependency-cruiser', regras: ['G4', 'G6', 'G7', 'G8', 'G9', 'G12'], rodar: dependencias },
   { nome: 'codigo-morto', ferramenta: 'knip', regras: ['G10'], rodar: codigoMorto },
@@ -249,7 +250,7 @@ async function trabalhar() {
 await Promise.all(Array.from({ length: PARALELO }, trabalhar))
 
 if (achados.length === 0) {
-  console.log(`\nGates: nenhuma violação (${escolhidas.flatMap((v) => v.regras).length} regras).`)
+  console.log(`\nGates: nenhuma violação (${new Set(escolhidas.flatMap((v) => v.regras)).size} regras).`)
 } else {
   const linhas = new Set(
     achados

@@ -12,5 +12,5 @@ if [ -n "$diferentes" ]; then
   exit 1
 fi
 
-# tipos (tsc, G1), lint (ESLint, G2 G5 G11), testes, dependências, código morto e supressões.
+# tipos (tsc, G1), lint (ESLint, G2 G5 G10 G11), testes, dependências, código morto e supressões.
 ./scripts/gates.sh || { echo "Commit bloqueado pelos gates." >&2; exit 1; }

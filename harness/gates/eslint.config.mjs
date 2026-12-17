@@ -39,4 +39,9 @@ export default [
     plugins: { balcao },
     rules: { 'balcao/g11-endereco-fixo': 'error' },
   },
+  {
+    files: ['api/src/**/*.test.*', 'web/src/**/*.test.*'],
+    plugins: { balcao },
+    rules: { 'balcao/g10-teste-sem-export': 'error' },
+  },
 ]

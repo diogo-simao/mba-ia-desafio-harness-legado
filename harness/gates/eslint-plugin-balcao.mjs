@@ -117,10 +117,24 @@ const g11EnderecoFixo = {
   },
 }
 
+// O knip trata arquivo de teste como entrada e não acusa export sem uso dentro dele.
+const g10TesteSemExport = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: { exporta: 'Export em arquivo de teste não tem quem use. Mova o que é comum para outro arquivo.' },
+  },
+  create(context) {
+    const acusar = (no) => context.report({ node: no, messageId: 'exporta' })
+    return { ExportNamedDeclaration: acusar, ExportDefaultDeclaration: acusar, ExportAllDeclaration: acusar }
+  },
+}
+
 export default {
   rules: {
     'g5-env-na-api': g5EnvNaApi,
     'g5-env-no-front': g5EnvNoFront,
+    'g10-teste-sem-export': g10TesteSemExport,
     'g11-endereco-fixo': g11EnderecoFixo,
   },
 }
