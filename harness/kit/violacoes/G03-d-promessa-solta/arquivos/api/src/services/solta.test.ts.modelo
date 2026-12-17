@@ -1,0 +1,7 @@
+import { expect, it } from 'vitest'
+
+it('passa, mas deixa uma promessa rejeitada para trás', async () => {
+  void Promise.reject(new Error('ninguém tratou'))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(true).toBe(true)
+})

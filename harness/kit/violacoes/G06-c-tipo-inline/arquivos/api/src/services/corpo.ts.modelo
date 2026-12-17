@@ -1,0 +1,1 @@
+export const corpo = (req: import('express').Request): unknown => req.body

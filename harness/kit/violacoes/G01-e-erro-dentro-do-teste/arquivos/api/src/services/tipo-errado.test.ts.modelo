@@ -1,0 +1,6 @@
+import { expect, it } from 'vitest'
+
+it('passa em execução, mas o tipo está errado', () => {
+  const total: string = 2
+  expect(total).toBe(2)
+})

@@ -1,0 +1,1 @@
+export const dono = (usuario: import('../../../api/src/domain/user').CurrentUser): string => usuario.id

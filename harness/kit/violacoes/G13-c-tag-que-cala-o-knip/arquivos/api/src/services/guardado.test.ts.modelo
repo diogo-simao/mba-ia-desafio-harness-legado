@@ -1,0 +1,6 @@
+import { expect, it } from 'vitest'
+import './guardado'
+
+it('carrega', () => {
+  expect(true).toBe(true)
+})

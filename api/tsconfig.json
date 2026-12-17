@@ -4,6 +4,8 @@
     "module": "commonjs",
     "esModuleInterop": true,
     "strict": true,
+    "allowJs": true,
+    "checkJs": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true,

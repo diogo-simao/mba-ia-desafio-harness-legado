@@ -1,0 +1,1 @@
+export const ambiente = (): string | undefined => globalThis.process['env']['NODE_ENV']

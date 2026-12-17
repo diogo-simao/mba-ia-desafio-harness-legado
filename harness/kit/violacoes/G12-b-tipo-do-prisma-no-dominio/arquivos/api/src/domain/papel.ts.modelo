@@ -1,0 +1,3 @@
+import type { Role } from '@prisma/client'
+
+export const ehAdmin = (papel: Role): boolean => papel === 'admin'

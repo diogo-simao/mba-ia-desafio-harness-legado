@@ -1,0 +1,8 @@
+export function tentar(acao: () => void): boolean {
+  try {
+    acao()
+    return true
+  } catch (erro) {
+    return false
+  }
+}

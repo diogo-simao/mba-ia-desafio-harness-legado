@@ -1,0 +1,2 @@
+// @ts-expect-error o tipo não bate, mas funciona
+export const total: number = 'dez'

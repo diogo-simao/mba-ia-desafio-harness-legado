@@ -1,0 +1,3 @@
+import { um } from './passo-um'
+
+export const tres = (n: number): number => (n > 0 ? um(n - 1) : 0)
