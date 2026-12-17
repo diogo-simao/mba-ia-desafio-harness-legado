@@ -6,13 +6,15 @@
 G4 api/src/http/routes/stats.ts  importa api/src/repositories/prisma.ts
 ```
 
+O knip não acusa export em arquivo de teste, não olha CSS nem outros arquivos que não são código e não confere `optionalDependencies` e `peerDependencies`. Os gates completam essas partes da G10.
+
 O código de saída é 1 quando há violação e 0 quando não há.
 
 ## Regras
 
 | ID | Regra | Ferramenta | Verificação | Como corrigir |
 |---|---|---|---|---|
-| G1 | Zero erro de tipo em `api/` e `web/`, inclusive em `.js` | tsc | `tipos` | Acerte o tipo. `unknown` com checagem no lugar de `any`. |
+| G1 | Zero erro de tipo em `api/` e `web/`, inclusive em `.js` e `.d.ts` | tsc | `tipos` | Acerte o tipo. `unknown` com checagem no lugar de `any`. |
 | G2 | Lint sem erro nem aviso | ESLint com typescript-eslint | `lint` | Apague o que não é usado. Parâmetro obrigatório sem uso leva `_` na frente. |
 | G3 | Testes unitários rodam e passam. Teste pulado conta como falha | Vitest | `testes` | Conserte ou apague o teste. |
 | G4 | `http/` não importa Prisma nem repositório | dependency-cruiser | `dependencias` | Crie um serviço e receba ele na rota, por `composition-root.ts`. |
@@ -21,7 +23,7 @@ O código de saída é 1 quando há violação e 0 quando não há.
 | G7 | `openai` só em `integrations/` | dependency-cruiser | `dependencias` | Use o `AiClient`. |
 | G8 | `web/` não importa `api/`, nem por tipo | dependency-cruiser | `dependencias` | Declare o tipo em `web/src/domain/`. |
 | G9 | Sem import circular, nem por tipo | dependency-cruiser | `dependencias` | Mova o que é comum para um terceiro arquivo. |
-| G10 | Sem arquivo, export ou dependência sem uso | knip | `codigo-morto` | Apague. Se só o próprio arquivo usa, tire o `export`. |
+| G10 | Sem arquivo, export ou dependência sem uso | knip, com ESLint e busca por nome no que ele não vê | `codigo-morto` e `lint` | Apague. Se só o próprio arquivo usa, tire o `export`. |
 | G11 | Sem endereço fixo em `api/src` e `web/src` | ESLint, regra própria | `lint` | Receba pelo config. |
 | G12 | Só `repositories/` conhece o Prisma | dependency-cruiser | `dependencias` | Use os tipos de `domain/` e um repositório. |
 | G13 | Sem comentário que cale ferramenta | busca por texto | `supressoes` | Corrija o código. |
@@ -63,4 +65,4 @@ rm api/src/jobs/limpeza.ts
 
 ## Hook
 
-O `.githooks/pre-commit` roda todos os gates e bloqueia o commit quando algum falha. Ele bloqueia também quando um arquivo mudou depois do `git add`, porque os gates leem a pasta e o commit leva o stage.
+O `.githooks/pre-commit` roda todos os gates, inclusive tipo e lint, e bloqueia o commit quando algum falha. Ele bloqueia também quando um arquivo mudou depois do `git add`, porque os gates leem a pasta e o commit leva o stage.

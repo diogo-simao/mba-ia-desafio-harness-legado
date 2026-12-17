@@ -64,7 +64,7 @@ A IA vem em modo fake, que classifica por palavras-chave e não precisa de chave
 | G7 | `openai` só em `api/src/integrations/` | dependency-cruiser |
 | G8 | `web/` não importa `api/`, nem por tipo | dependency-cruiser |
 | G9 | Nenhum import circular | dependency-cruiser |
-| G10 | Nenhum arquivo, export ou dependência sem uso | knip |
+| G10 | Nenhum arquivo, export ou dependência sem uso | knip, com ESLint e busca por nome no que ele não vê |
 | **G11** | Nenhum endereço fixo (host local ou pasta temporária) no código | ESLint, com regra própria |
 | **G12** | Só `api/src/repositories/` conhece o Prisma | dependency-cruiser |
 | **G13** | Nenhum comentário que cale tsc, ESLint ou knip | busca por texto |
