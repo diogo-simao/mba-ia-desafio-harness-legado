@@ -1,76 +1,58 @@
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient, type Prisma, type Role } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
+// A seed roda a cada subida. As contas são achadas pelo e-mail e voltam sempre ao estado
+// documentado; os chamados têm id fixo e só são criados quando faltam.
+async function ensureUser(name: string, email: string, password: string, role: Role) {
+  const data = { name, role, passwordHash: await bcrypt.hash(password, 10) }
+  return prisma.user.upsert({ where: { email }, update: data, create: { email, ...data } })
+}
+
+async function ensureTicket(id: string, data: Omit<Prisma.TicketUncheckedCreateInput, 'id'>) {
+  await prisma.ticket.upsert({ where: { id }, update: {}, create: { id, ...data } })
+}
+
 async function main() {
-  const admin = await prisma.user.create({
-    data: {
-      name: 'Admin',
-      email: 'admin@balcao.dev',
-      passwordHash: await bcrypt.hash('Admin@123', 10),
-      role: 'admin',
+  const admin = await ensureUser('Admin', 'admin@balcao.dev', 'Admin@123', 'admin')
+  const agent = await ensureUser('Ana Atendente', 'agente@balcao.dev', 'Agente@123', 'agent')
+  const customer = await ensureUser('Carlos Cliente', 'cliente@balcao.dev', 'Cliente@123', 'customer')
+
+  await ensureTicket('5eed0000-0000-4000-8000-000000000001', {
+    title: 'Não consigo emitir a segunda via do boleto',
+    description: 'Quando clico em segunda via aparece uma tela em branco. Preciso pagar até sexta.',
+    customerId: customer.id,
+  })
+
+  await ensureTicket('5eed0000-0000-4000-8000-000000000002', {
+    title: 'Erro ao salvar o perfil',
+    description: 'Ao alterar o telefone no perfil aparece a mensagem "erro inesperado".',
+    status: 'in_progress',
+    category: 'technical',
+    priority: 'medium',
+    triageStatus: 'done',
+    customerId: customer.id,
+    assigneeId: agent.id,
+    replies: {
+      create: [{ authorId: agent.id, body: 'Oi, Carlos! Já estamos olhando o problema.' }],
     },
   })
 
-  const agent = await prisma.user.create({
-    data: {
-      name: 'Ana Atendente',
-      email: 'agente@balcao.dev',
-      passwordHash: await bcrypt.hash('Agente@123', 10),
-      role: 'agent',
-    },
-  })
-
-  const customer = await prisma.user.create({
-    data: {
-      name: 'Carlos Cliente',
-      email: 'cliente@balcao.dev',
-      passwordHash: await bcrypt.hash('Cliente@123', 10),
-      role: 'customer',
-    },
-  })
-
-  await prisma.ticket.create({
-    data: {
-      title: 'Não consigo emitir a segunda via do boleto',
-      description: 'Quando clico em segunda via aparece uma tela em branco. Preciso pagar até sexta.',
-      customerId: customer.id,
-    },
-  })
-
-  await prisma.ticket.create({
-    data: {
-      title: 'Erro ao salvar o perfil',
-      description: 'Ao alterar o telefone no perfil aparece a mensagem "erro inesperado".',
-      status: 'in_progress',
-      category: 'technical',
-      priority: 'medium',
-      triageStatus: 'done',
-      customerId: customer.id,
-      assigneeId: agent.id,
-      replies: {
-        create: [{ authorId: agent.id, body: 'Oi, Carlos! Já estamos olhando o problema.' }],
-      },
-    },
-  })
-
-  await prisma.ticket.create({
-    data: {
-      title: 'Dúvida sobre troca de senha',
-      description: 'Qual o tamanho mínimo de senha que o sistema aceita?',
-      status: 'resolved',
-      category: 'account',
-      priority: 'low',
-      triageStatus: 'done',
-      customerId: customer.id,
-      assigneeId: agent.id,
-      replies: {
-        create: [
-          { authorId: agent.id, body: 'A senha precisa ter pelo menos 8 caracteres.' },
-          { authorId: customer.id, body: 'Obrigado!' },
-        ],
-      },
+  await ensureTicket('5eed0000-0000-4000-8000-000000000003', {
+    title: 'Dúvida sobre troca de senha',
+    description: 'Qual o tamanho mínimo de senha que o sistema aceita?',
+    status: 'resolved',
+    category: 'account',
+    priority: 'low',
+    triageStatus: 'done',
+    customerId: customer.id,
+    assigneeId: agent.id,
+    replies: {
+      create: [
+        { authorId: agent.id, body: 'A senha precisa ter pelo menos 8 caracteres.' },
+        { authorId: customer.id, body: 'Obrigado!' },
+      ],
     },
   })
 

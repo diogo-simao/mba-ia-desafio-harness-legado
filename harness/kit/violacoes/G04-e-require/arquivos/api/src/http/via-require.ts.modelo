@@ -1,0 +1,3 @@
+import repositorio = require('../repositories/user-repository')
+
+export const buscar = (id: string) => repositorio.userRepository.findById(id)

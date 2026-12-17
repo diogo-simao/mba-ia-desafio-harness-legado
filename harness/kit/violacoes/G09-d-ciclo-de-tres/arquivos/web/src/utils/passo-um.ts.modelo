@@ -1,0 +1,3 @@
+import { dois } from './passo-dois'
+
+export const um = (n: number): number => (n > 0 ? dois(n - 1) : 0)

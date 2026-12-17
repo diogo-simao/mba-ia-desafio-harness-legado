@@ -1,0 +1,2 @@
+/** @public */
+export const guardado = 1

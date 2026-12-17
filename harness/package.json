@@ -1,0 +1,15 @@
+{
+  "name": "balcao-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ferramentas dos gates. Ficam fora de api/ e web/ para não virarem dependência do produto.",
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
+    "knip": "^6.56.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

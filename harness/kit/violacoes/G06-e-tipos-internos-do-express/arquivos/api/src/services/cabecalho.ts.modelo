@@ -1,0 +1,3 @@
+import type { Response } from 'express-serve-static-core'
+
+export const status = (res: Response): number => res.statusCode

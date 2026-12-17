@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Bloqueia o commit quando os gates falham. Ativado por ./scripts/subir.sh (core.hooksPath).
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+# Os gates leem a pasta, e o commit leva o que está no stage. Se os dois diferem, o gate aprovaria
+# um arquivo e o commit levaria outro.
+diferentes=$(comm -12 <(git diff --cached --name-only -- api web | sort) <(git diff --name-only -- api web | sort))
+if [ -n "$diferentes" ]; then
+  echo "Commit bloqueado: estes arquivos mudaram depois do 'git add'. Adicione de novo ou desfaça a mudança:" >&2
+  echo "$diferentes" >&2
+  exit 1
+fi
+
+# tipos (tsc, G1), lint (ESLint, G2 G5 G11), testes, dependências, código morto e supressões.
+./scripts/gates.sh || { echo "Commit bloqueado pelos gates." >&2; exit 1; }

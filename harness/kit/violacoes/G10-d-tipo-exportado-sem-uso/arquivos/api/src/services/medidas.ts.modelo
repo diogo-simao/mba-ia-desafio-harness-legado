@@ -1,0 +1,3 @@
+export type Medida = { valor: number }
+
+export const zero = (): number => 0

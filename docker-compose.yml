@@ -1,14 +1,90 @@
+# Não rode `docker compose up` direto: os valores de cada cópia vêm de ./scripts/subir.sh.
+# As portas 4000, 5173 e 5432 existem só dentro da rede de cada cópia.
+x-node: &node
+  image: ${IMAGEM_NODE:?rode ./scripts/subir.sh}
+  init: true
+  user: "${BALCAO_UID:?rode ./scripts/subir.sh}:${BALCAO_GID:?rode ./scripts/subir.sh}"
+
+x-api: &api
+  <<: *node
+  working_dir: /repo/api
+  mem_limit: 512m
+  environment: &api-env
+    HOME: /tmp
+    DATABASE_URL: postgresql://balcao:balcao@db:5432/${BALCAO_BANCO:?rode ./scripts/subir.sh}
+    DATABASE_URL_TEST: postgresql://balcao:balcao@db:5432/${BALCAO_BANCO}_teste
+    PORT: 4000
+    WEB_ORIGIN: http://localhost:${BALCAO_PORTA_WEB}
+    UPLOAD_DIR: /dados/anexos
+    JWT_SECRET: ${JWT_SECRET:-dev-secret}
+    AI_MODE: ${AI_MODE:-fake}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    TRIAGE_INTERVAL_MS: ${TRIAGE_INTERVAL_MS:-2000}
+  volumes:
+    - ./api:/repo/api
+    - ${BALCAO_ANEXOS:?rode ./scripts/subir.sh}:/dados/anexos
+  depends_on:
+    db:
+      condition: service_healthy
+
 services:
   db:
-    image: postgres:16
+    image: postgres:16-alpine
+    mem_limit: 256m
     environment:
       POSTGRES_USER: balcao
       POSTGRES_PASSWORD: balcao
-      POSTGRES_DB: balcao
-    ports:
-      - "5432:5432"
+      POSTGRES_DB: ${BALCAO_BANCO}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Por TCP: na primeira subida, o Postgres temporário da inicialização só atende pelo socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "balcao", "-d", "${BALCAO_BANCO}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    <<: *api
+    command: npm run dev
+    ports:
+      - "127.0.0.1:${BALCAO_PORTA_API}:4000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/api/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    <<: *api
+    command: npm run worker
+    environment:
+      <<: *api-env
+      WORKER_HEARTBEAT_FILE: /tmp/worker-vivo
+    healthcheck:
+      # O worker não atende porta. Ele renova este arquivo a cada ciclo que termina bem.
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/worker-vivo -mmin -1 2>/dev/null)\""]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  web:
+    <<: *node
+    working_dir: /repo/web
+    command: npm run dev -- --host 0.0.0.0
+    mem_limit: 512m
+    environment:
+      HOME: /tmp
+      VITE_API_URL: http://localhost:${BALCAO_PORTA_API}
+    ports:
+      - "127.0.0.1:${BALCAO_PORTA_WEB}:5173"
+    volumes:
+      - ./web:/repo/web
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
 
 volumes:
   pgdata:

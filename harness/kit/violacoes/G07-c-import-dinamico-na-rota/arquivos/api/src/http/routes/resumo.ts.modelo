@@ -1,0 +1,4 @@
+export async function resumir(chave: string) {
+  const { default: OpenAI } = await import('openai')
+  return new OpenAI({ apiKey: chave }).models.list()
+}

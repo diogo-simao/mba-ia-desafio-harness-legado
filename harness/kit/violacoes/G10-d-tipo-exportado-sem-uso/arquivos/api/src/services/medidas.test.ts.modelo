@@ -1,0 +1,6 @@
+import { expect, it } from 'vitest'
+import { zero } from './medidas'
+
+it('zera', () => {
+  expect(zero()).toBe(0)
+})

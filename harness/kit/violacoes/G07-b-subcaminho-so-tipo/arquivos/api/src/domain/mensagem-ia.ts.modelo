@@ -1,0 +1,3 @@
+import type { ChatCompletion } from 'openai/resources'
+
+export const texto = (c: ChatCompletion): string | null => c.choices[0].message.content

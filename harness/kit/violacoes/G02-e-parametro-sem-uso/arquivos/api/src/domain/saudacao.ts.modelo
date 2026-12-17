@@ -1,0 +1,1 @@
+export const saudar = (nome: string, idioma: string): string => `Olá, ${nome}`
