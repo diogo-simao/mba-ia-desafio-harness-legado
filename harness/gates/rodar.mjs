@@ -67,12 +67,16 @@ async function tipos() {
   for (const projeto of ['api/tsconfig.json', 'api/tsconfig.node.json', 'web/tsconfig.json']) {
     const pacote = path.join(RAIZ, projeto.split('/')[0])
     const tsc = executavel(projeto.split('/')[0], 'typescript', 'tsc')
-    const saida = await rodar(tsc, ['--noEmit', '--pretty', 'false', '--listFiles', '-p', path.join(RAIZ, projeto)], { cwd: pacote })
+    // Com skipLibCheck, o tsc não confere nem os .d.ts do projeto. Aqui ele confere, e os de terceiros ficam de fora.
+    const opcoes = ['--noEmit', '--pretty', 'false', '--listFiles', '--skipLibCheck', 'false']
+    const saida = await rodar(tsc, [...opcoes, '-p', path.join(RAIZ, projeto)], { cwd: pacote })
     let erros = 0
     for (const linha of saida.stdout.split('\n')) {
       const erro = /^(.+?)\((\d+),\d+\): error (TS\d+: .*)$/.exec(linha)
-      if (erro) achados.push(violacao('G1', relativo(erro[1], pacote), `linha ${erro[2]}: ${erro[3]}`))
-      else if (/^error TS\d+/.test(linha)) achados.push(violacao('G1', projeto, linha))
+      if (erro) {
+        const arquivo = relativo(erro[1], pacote)
+        if (!arquivo.includes('node_modules/')) achados.push(violacao('G1', arquivo, `linha ${erro[2]}: ${erro[3]}`))
+      } else if (/^error TS\d+/.test(linha)) achados.push(violacao('G1', projeto, linha))
       else {
         if (path.isAbsolute(linha)) vistos.add(relativo(linha))
         continue
@@ -170,10 +174,20 @@ const TIPOS_DO_KNIP = {
   duplicates: 'export duplicado',
 }
 
+// API e front são aplicações: nada depende deles, e o knip não confere estes campos.
+const CAMPOS_SEM_USO = ['peerDependencies', 'optionalDependencies', 'bundleDependencies', 'bundledDependencies']
+
 async function codigoMorto() {
   const achados = []
   for (const pacote of ['api', 'web']) {
     const pasta = path.join(RAIZ, pacote)
+    const manifesto = JSON.parse(fs.readFileSync(path.join(pasta, 'package.json'), 'utf8'))
+    for (const campo of CAMPOS_SEM_USO) {
+      const nomes = Array.isArray(manifesto[campo]) ? manifesto[campo] : Object.keys(manifesto[campo] ?? {})
+      for (const nome of nomes) {
+        achados.push(violacao('G10', `${pacote}/package.json`, `dependência sem uso: ${nome} (em ${campo}; use dependencies)`))
+      }
+    }
     const saida = await rodar(
       executavel('harness', 'knip'),
       ['--config', `../harness/gates/knip.${pacote}.json`, '--reporter', 'json', '--no-progress'],
