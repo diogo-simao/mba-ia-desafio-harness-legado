@@ -9,7 +9,6 @@ import os from 'node:os'
 import path from 'node:path'
 
 const RAIZ = path.resolve(import.meta.dirname, '../..')
-const HARNESS = path.join(RAIZ, 'harness/node_modules')
 const CODIGO = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/
 const TESTE = /^api\/src\/.*\.test\.ts$/
 const PARALELO = Number(process.env.GATES_PARALELO || 2)
@@ -24,6 +23,15 @@ function listar(pasta) {
     const caminho = `${pasta}/${item.name}`
     return item.isDirectory() ? listar(caminho) : [caminho]
   })
+}
+
+// O caminho do executável vem do package.json do pacote instalado: ele muda de uma versão para outra.
+function executavel(pasta, pacote, comando = pacote) {
+  const base = path.join(RAIZ, pasta, 'node_modules', pacote)
+  const { bin } = JSON.parse(fs.readFileSync(path.join(base, 'package.json'), 'utf8'))
+  const caminho = typeof bin === 'string' ? bin : bin?.[comando]
+  if (!caminho) throw new Error(`${pacote} não tem o comando ${comando}`)
+  return path.join(base, caminho)
 }
 
 function rodar(bin, args, { cwd = RAIZ, env = {} } = {}) {
@@ -58,7 +66,7 @@ async function tipos() {
   const vistos = new Set()
   for (const projeto of ['api/tsconfig.json', 'api/tsconfig.node.json', 'web/tsconfig.json']) {
     const pacote = path.join(RAIZ, projeto.split('/')[0])
-    const tsc = path.join(pacote, 'node_modules/typescript/bin/tsc')
+    const tsc = executavel(projeto.split('/')[0], 'typescript', 'tsc')
     const saida = await rodar(tsc, ['--noEmit', '--pretty', 'false', '--listFiles', '-p', path.join(RAIZ, projeto)], { cwd: pacote })
     let erros = 0
     for (const linha of saida.stdout.split('\n')) {
@@ -85,7 +93,7 @@ const REGRA_DO_LINT = {
 }
 
 async function lint() {
-  const saida = await rodar(path.join(HARNESS, 'eslint/bin/eslint.js'), [
+  const saida = await rodar(executavel('harness', 'eslint'), [
     '--config',
     'harness/gates/eslint.config.mjs',
     '--format',
@@ -107,7 +115,7 @@ async function testes() {
   const resultado = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gates-')), 'vitest.json')
   const api = path.join(RAIZ, 'api')
   const saida = await rodar(
-    path.join(api, 'node_modules/vitest/vitest.mjs'),
+    executavel('api', 'vitest'),
     ['run', '--config', 'vitest.config.mts', `--reporter=${path.join(RAIZ, 'harness/gates/vitest-reporter.mjs')}`],
     { cwd: api, env: { GATES_SAIDA: resultado } },
   )
@@ -127,7 +135,7 @@ async function dependencias() {
   for (const pacote of ['api', 'web']) {
     const alvos = pacote === 'api' ? ['api/src'] : listar('web').filter((a) => CODIGO.test(a))
     const saida = await rodar(
-      path.join(HARNESS, 'dependency-cruiser/bin/dependency-cruise.mjs'),
+      executavel('harness', 'dependency-cruiser', 'depcruise'),
       ['--config', 'harness/gates/dependency-cruiser.config.mjs', '--output-type', 'json', ...alvos],
       { env: { GATES_PACOTE: pacote } },
     )
@@ -166,7 +174,7 @@ async function codigoMorto() {
   for (const pacote of ['api', 'web']) {
     const pasta = path.join(RAIZ, pacote)
     const saida = await rodar(
-      path.join(HARNESS, 'knip/bin/knip.js'),
+      executavel('harness', 'knip'),
       ['--config', `../harness/gates/knip.${pacote}.json`, '--reporter', 'json', '--no-progress'],
       { cwd: pasta },
     )

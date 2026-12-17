@@ -43,7 +43,7 @@ no_node() {
   local pasta=$1 rede=$2
   shift 2
   docker run --rm --init --network "$rede" --memory "$(opcao BALCAO_MEMORIA_FERRAMENTAS 1536m)" \
-    --user "$BALCAO_UID:$BALCAO_GID" -e HOME=/tmp -e "GATES_PARALELO=$(opcao GATES_PARALELO 2)" \
+    --user "$BALCAO_UID:$BALCAO_GID" -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false -e "GATES_PARALELO=$(opcao GATES_PARALELO 2)" \
     -v "$RAIZ:/repo" -w "/repo/$pasta" "$IMAGEM_NODE" "$@"
 }
 
