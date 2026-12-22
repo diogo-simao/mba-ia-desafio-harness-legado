@@ -1,0 +1,6 @@
+import { expect, it } from 'vitest'
+import { aplicar } from './taxa'
+
+it('aplica a taxa', () => {
+  expect(aplicar(2)).toBe(4)
+})

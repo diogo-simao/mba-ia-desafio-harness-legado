@@ -1,0 +1,4 @@
+/** @param {number} a */
+export function dobro(a) {
+  return a.toUpperCase()
+}

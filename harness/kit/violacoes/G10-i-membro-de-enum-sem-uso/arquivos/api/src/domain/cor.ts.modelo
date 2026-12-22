@@ -1,0 +1,4 @@
+export enum Cor {
+  Azul = 'azul',
+  Verde = 'verde',
+}

@@ -1,0 +1,5 @@
+import { PrismaClient } from '@prisma/client'
+
+const banco = new PrismaClient()
+
+export const limpar = () => banco.reply.deleteMany({ where: { body: '' } })
